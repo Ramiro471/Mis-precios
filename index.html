@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mis Precios</title>
+<meta name="claude:search" content="Aplicación para llevar un catálogo de productos con precio, medida y código de barras. Se escanea con la cámara y muestra el precio en pantalla gigante y de colores. Parecida a un verificador de precios de tienda; permite exportar e importar copias de seguridad.">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis Precios">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--sf:#fff;--tx:#14161f;--mu:#667085;--bd:#e3e6ef;--pr:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--sf:#1a1d27;--tx:#f2f4fa;--mu:#9aa3b8;--bd:#2a2f3d;--pr:#5b8cff}}
+:root[data-theme="dark"]{--bg:#0f1117;--sf:#1a1d27;--tx:#f2f4fa;--mu:#9aa3b8;--bd:#2a2f3d;--pr:#5b8cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+main{flex:1;overflow-y:auto;padding:16px}
+nav{display:flex;background:var(--sf);border-top:1px solid var(--bd)}
+nav button{flex:1;padding:12px 0 10px;background:none;border:0;color:var(--mu);font-size:13px;font-weight:600}
+nav button span{display:block;font-size:24px}
+nav button.on{color:var(--pr)}
+.btn{border:0;border-radius:16px;padding:16px 20px;font-size:18px;font-weight:700;background:var(--pr);color:#fff;width:100%}
+.btn.sec{background:var(--sf);color:var(--tx);border:1px solid var(--bd)}
+.btn.red{background:#dc2626}
+.btn.sm{padding:10px 14px;font-size:15px;width:auto;border-radius:12px}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mu);margin:12px 0 4px}
+h1{font-size:24px;margin:4px 0 14px}
+.hero{text-align:center;padding:24px 0}
+.hero .btn{padding:46px 20px;font-size:28px;border-radius:28px;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 10px 30px #2563eb55}
+.row{display:flex;gap:8px;margin-top:12px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:12px}
+.card .dot{width:14px;height:44px;border-radius:7px;flex:none}
+.card .i{flex:1;min-width:0}
+.card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card small{color:var(--mu)}
+.card .p{font-size:22px;font-weight:800}
+.ov{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.ov.on{display:flex}
+#res{color:#fff;text-align:center;justify-content:space-between;text-shadow:0 2px 8px #0004}
+#res .price{font-size:min(30vw,38vh);font-weight:900;line-height:1;letter-spacing:-2px;margin:auto 0 8px;word-break:break-all}
+#res .cur{font-size:.35em;vertical-align:top;margin-right:6px}
+#res h2{font-size:30px;margin:6px 0}
+#res .meta{font-size:22px;opacity:.95}
+#res .btn{background:#fff;color:#111;text-shadow:none;margin-top:14px}
+#cam{background:#000;color:#fff}
+#cam video{width:100%;flex:1;object-fit:cover;border-radius:16px;min-height:0}
+#cam .frame{position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #22c55e;border-radius:14px;pointer-events:none}
+#cam p{text-align:center;margin:10px 0}
+#form,#cf{background:var(--bg)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw i{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
+.sw i.on{border-color:var(--tx)}
+.msg{background:#fef3c7;color:#78350f;padding:12px;border-radius:12px;margin-top:12px;display:none}
+.msg.on{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="main"></main>
+<nav>
+<button data-t="scan"><span>📷</span>Escanear</button>
+<button data-t="list"><span>🏷️</span>Productos</button>
+<button data-t="set"><span>⚙️</span>Ajustes</button>
+</nav>
+</div>
+
+<div class="ov" id="res"></div>
+
+<div class="ov" id="cam">
+<video id="vid" playsinline muted></video>
+<div class="frame"></div>
+<p id="camMsg">Apunta al código de barras</p>
+<button class="btn sec" id="camX">Cerrar</button>
+</div>
+
+<div class="ov" id="form"></div>
+
+<div class="ov" id="mp" style="background:var(--bg)"></div>
+
+<div class="ov" id="cf" style="justify-content:center">
+<div class="card" style="display:block;text-align:center">
+<h2 id="cfT" style="margin-top:4px"></h2>
+<div class="row"><button class="btn sec" id="cfN">Cancelar</button><button class="btn red" id="cfY">Eliminar</button></div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const COL=['#16a34a','#ea580c','#2563eb','#db2777','#b45309','#7c3aed','#0d9488','#dc2626'];
+const UN=['g','kg','ml','L','unidad','paquete'];
+let P=[],S={cur:'Bs',dec:2},tab='scan',q='';
+try{P=JSON.parse(localStorage.getItem('pp')||'[]');S=Object.assign(S,JSON.parse(localStorage.getItem('ps')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('pp',JSON.stringify(P));localStorage.setItem('ps',JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>Number(n||0).toFixed(S.dec);
+const colorOf=p=>p.color||COL[[...(p.cat||p.code||p.name)].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
+const find=c=>P.find(p=>p.code&&p.code===String(c).trim());
+
+/* ---------- Pestañas ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const m=$('#main');
+  if(tab==='scan'){
+    m.innerHTML=`<h1>Consultar precio</h1><div class="hero"><button class="btn" id="go">📷<br>Escanear</button></div>
+    <label>O escribe el código</label><div class="row" style="margin-top:0"><input id="man" inputmode="numeric" placeholder="7790001234567"><button class="btn sm" id="ok">Buscar</button></div>
+    <p style="color:var(--mu);text-align:center;margin-top:24px">${P.length} producto${P.length==1?'':'s'} guardado${P.length==1?'':'s'}</p>`;
+    $('#go').onclick=()=>scan(consult);
+    const go=()=>{const v=$('#man').value.trim();if(v)consult(v)};
+    $('#ok').onclick=go;$('#man').onkeydown=e=>{if(e.key==='Enter')go()};
+  }else if(tab==='list'){
+    m.innerHTML=`<h1>Productos</h1><div class="row" style="margin-top:0"><input id="sr" placeholder="Buscar nombre o código" value="${esc(q)}"><button class="btn sm" id="add">+ Nuevo</button></div><div id="ls"></div>`;
+    $('#sr').oninput=e=>{q=e.target.value;list()};$('#add').onclick=()=>edit();list();
+  }else{
+    m.innerHTML=`<h1>Ajustes</h1>
+    <label>Símbolo de moneda</label><input id="cur" value="${esc(S.cur)}" maxlength="5">
+    <label>Decimales</label><select id="dec">${[0,1,2,3].map(d=>`<option ${d==S.dec?'selected':''}>${d}</option>`).join('')}</select>
+    <label style="margin-top:22px">Copia de seguridad</label>
+    <div class="row" style="margin-top:0"><button class="btn sec" id="exj">Exportar JSON</button><button class="btn sec" id="exc">Exportar CSV</button></div>
+    <div class="row"><button class="btn sec" id="imp">📥 Importar desde Excel o CSV</button></div><div class="row"><button class="btn sec" id="tpl">Descargar plantilla de ejemplo</button></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv,.json,.txt,text/csv,application/json,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
+    <div class="msg" id="smsg"></div>`;
+    $('#cur').oninput=e=>{S.cur=e.target.value;save()};
+    $('#dec').onchange=e=>{S.dec=+e.target.value;save()};
+    $('#exj').onclick=()=>dl('productos.json',JSON.stringify(P,null,1),'application/json');
+    $('#exc').onclick=()=>dl('productos.csv',toCSV(),'text/csv');
+    $('#imp').onclick=()=>$('#file').click();
+    $('#file').onchange=imp;
+    $('#tpl').onclick=()=>dl('plantilla.csv','\ufeffnombre,precio,medida,unidad,codigo,categoria\n"Arroz",12.50,1,kg,7790001234567,Granos\n"Aceite",18,900,ml,7790001234574,Despensa\n','text/csv');
+  }
+}
+function list(){
+  const t=q.toLowerCase(),r=P.filter(p=>!t||p.name.toLowerCase().includes(t)||(p.code||'').includes(t)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#ls').innerHTML=r.length?r.map(p=>`<div class="card" data-id="${p.id}"><div class="dot" style="background:${colorOf(p)}"></div><div class="i"><b>${esc(p.name)}</b><small>${esc(p.size||'')} ${esc(p.unit||'')} · ${esc(p.code||'sin código')}</small></div><div class="p">${esc(S.cur)} ${money(p.price)}</div></div>`).join(''):'<p style="color:var(--mu);text-align:center;margin-top:30px">Aún no hay productos. Toca “+ Nuevo”.</p>';
+  document.querySelectorAll('#ls .card').forEach(c=>c.onclick=()=>edit(c.dataset.id));
+}
+
+/* ---------- Resultado ---------- */
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=1000;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},130)}catch(e){}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+function consult(code){
+  const p=find(code),r=$('#res');beep();
+  if(p){
+    r.style.background=colorOf(p);
+    r.innerHTML=`<div class="meta">${esc(p.cat||'')}</div><div class="price"><span class="cur">${esc(S.cur)}</span>${money(p.price)}</div>
+    <div><h2>${esc(p.name)}</h2><div class="meta">${esc(p.size||'')} ${esc(p.unit||'')}</div><div class="meta" style="font-size:16px;opacity:.8">${esc(p.code)}</div></div>
+    <div><button class="btn" id="again">Escanear otro</button></div>`;
+  }else{
+    r.style.background='#475569';
+    r.innerHTML=`<div></div><div><div style="font-size:70px">❓</div><h2>Producto no registrado</h2><div class="meta">${esc(code)}</div></div>
+    <div><button class="btn" id="addn">Agregar producto</button><button class="btn" id="again" style="background:#0003;color:#fff">Escanear otro</button></div>`;
+  }
+  r.classList.add('on');
+  $('#again').onclick=()=>{r.classList.remove('on');scan(consult)};
+  if(!p)$('#addn').onclick=()=>{r.classList.remove('on');edit(null,code)};
+  r.onclick=e=>{if(e.target===r)r.classList.remove('on')};
+}
+
+/* ---------- Escáner ---------- */
+let stream=null,zr=null,live=false;
+function stopScan(){live=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(zr){try{zr.reset()}catch(e){}zr=null}$('#cam').classList.remove('on')}
+$('#camX').onclick=stopScan;
+async function scan(cb){
+  const v=$('#vid'),m=$('#camMsg');m.textContent='Apunta al código de barras';
+  $('#cam').classList.add('on');live=true;
+  const done=c=>{if(!live)return;stopScan();cb(c)};
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoMedia'};
+    if('BarcodeDetector' in window){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      v.srcObject=stream;await v.play();
+      const d=new BarcodeDetector();
+      (async function loop(){if(!live)return;try{const r=await d.detect(v);if(r.length)return done(r[0].rawValue)}catch(e){}setTimeout(loop,150)})();
+    }else if(window.ZXing){
+      zr=new ZXing.BrowserMultiFormatReader();
+      zr.decodeFromConstraints({video:{facingMode:'environment'}},v,r=>{if(r)done(r.getText())});
+    }else throw{name:'NoLib'};
+  }catch(e){
+    m.textContent=e.name==='NotAllowedError'?'Permiso de cámara denegado. Actívalo en el navegador o escribe el código a mano.':e.name==='NotFoundError'?'No se encontró ninguna cámara.':'No se pudo abrir la cámara. Escribe el código a mano.';
+  }
+}
+
+/* ---------- Formulario ---------- */
+function edit(id,code){
+  const p=id?P.find(x=>x.id===id):{id:'',name:'',price:'',size:'',unit:'g',code:code||'',cat:'',color:''};
+  const f=$('#form');
+  f.innerHTML=`<h1>${id?'Editar':'Nuevo'} producto</h1>
+  <label>Nombre</label><input id="fn" value="${esc(p.name)}">
+  <label>Precio</label><input id="fp" type="number" inputmode="decimal" step="any" value="${esc(p.price)}">
+  <div class="row"><div style="flex:1"><label>Medida</label><input id="fs" type="number" inputmode="decimal" step="any" value="${esc(p.size)}"></div>
+  <div style="flex:1"><label>Unidad</label><select id="fu">${UN.map(u=>`<option ${u===p.unit?'selected':''}>${u}</option>`).join('')}</select></div></div>
+  <label>Código de barras</label><div class="row" style="margin-top:0"><input id="fc" inputmode="numeric" value="${esc(p.code)}"><button class="btn sm" id="fscan">📷</button></div>
+  <label>Categoría (opcional)</label><input id="fg" value="${esc(p.cat)}">
+  <label>Color (opcional)</label><div class="sw" id="fcol"><i data-c="" style="background:linear-gradient(135deg,#ccc 50%,#888 50%)" class="${p.color?'':'on'}"></i>${COL.map(c=>`<i data-c="${c}" style="background:${c}" class="${p.color===c?'on':''}"></i>`).join('')}</div>
+  <div class="msg" id="fm"></div>
+  <div class="row" style="margin-top:20px"><button class="btn sec" id="fx">Cancelar</button><button class="btn" id="fok">Guardar</button></div>
+  ${id?'<div class="row"><button class="btn red" id="fdel">Eliminar producto</button></div>':''}`;
+  f.classList.add('on');f.scrollTop=0;
+  let col=p.color||'';
+  document.querySelectorAll('#fcol i').forEach(i=>i.onclick=()=>{col=i.dataset.c;document.querySelectorAll('#fcol i').forEach(x=>x.classList.toggle('on',x===i))});
+  const err=t=>{const m=$('#fm');m.textContent=t;m.classList.add('on')};
+  $('#fx').onclick=()=>f.classList.remove('on');
+  $('#fscan').onclick=()=>scan(c=>{$('#fc').value=c});
+  $('#fok').onclick=()=>{
+    const n=$('#fn').value.trim(),pr=parseFloat($('#fp').value),c=$('#fc').value.trim();
+    if(!n)return err('Escribe el nombre.');
+    if(isNaN(pr)||pr<0)return err('Escribe un precio válido.');
+    const dup=c&&P.find(x=>x.code===c&&x.id!==id);
+    if(dup){const m=$('#fm');m.innerHTML=`Ese código ya existe: <b>${esc(dup.name)}</b>. <u id="eed">Editar ese producto</u>`;m.classList.add('on');$('#eed').onclick=()=>edit(dup.id);return}
+    const o={id:id||Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,price:pr,size:$('#fs').value,unit:$('#fu').value,code:c,cat:$('#fg').value.trim(),color:col};
+    if(id)P[P.findIndex(x=>x.id===id)]=o;else P.push(o);
+    save();f.classList.remove('on');render();
+  };
+  if(id)$('#fdel').onclick=()=>ask(`¿Eliminar “${p.name}”?`,()=>{P=P.filter(x=>x.id!==id);save();f.classList.remove('on');render()});
+}
+function ask(t,y){$('#cfT').textContent=t;$('#cf').classList.add('on');$('#cfN').onclick=()=>$('#cf').classList.remove('on');$('#cfY').onclick=()=>{$('#cf').classList.remove('on');y()}}
+
+/* ---------- Exportar / importar ---------- */
+function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);sm('Archivo generado: '+n+'. Si no se descargó, prueba abrir la app en una pestaña normal del navegador.')}
+function sm(t){const m=$('#smsg');if(m){m.textContent=t;m.classList.add('on')}}
+const K=['name','price','size','unit','code','cat','color'];
+function toCSV(){return K.join(',')+'\n'+P.map(p=>K.map(k=>'"'+String(p[k]??'').replace(/"/g,'""')+'"').join(',')).join('\n')}
+function parseCSV(t){const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x))rows.push(r);r=[]}else c+=ch}
+  r.push(c);if(r.some(x=>x))rows.push(r);const h=rows.shift().map(x=>x.trim().toLowerCase());return rows.map(a=>Object.fromEntries(h.map((k,i)=>[k,a[i]])))}
+/* Importar desde Excel/CSV con asignación de columnas */
+const FD=[['name','Nombre *',['nombre','producto','descripcion','articulo','item','name']],['price','Precio *',['precio','price','pvp','importe','valor','costo']],['code','Código de barras',['codigo de barras','barras','codigo','ean','upc','barcode','code','cod','sku']],['unit','Unidad',['unidad','unit']],['size','Medida',['medida','tamano','contenido','peso','size','cantidad']],['cat','Categoría',['categoria','rubro','grupo','linea','cat']]];
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function guess(h){const used=new Set(),m={},hn=h.map(norm);FD.forEach(([k,,sy])=>{let i=hn.findIndex((x,j)=>!used.has(j)&&sy.includes(x));if(i<0)i=hn.findIndex((x,j)=>!used.has(j)&&sy.some(s=>s.length>3&&x.includes(s)));m[k]=i;if(i>=0)used.add(i)});return m}
+function normU(s){const x=norm(s).replace(/\./g,'');if(/^(g|gr|grs|gramo|gramos)$/.test(x))return'g';if(/^(kg|kgs|kilo|kilos|kilogramo|kilogramos)$/.test(x))return'kg';if(/^(ml|mls|cc)$/.test(x))return'ml';if(/^(l|lt|lts|litro|litros)$/.test(x))return'L';if(/^(paquete|paquetes|pqt|pack|bolsa)$/.test(x))return'paquete';if(/^(u|un|und|unds|unidad|unidades)$/.test(x))return'unidad';return''}
+function pn(v){if(typeof v==='number')return v;let s=String(v).replace(/[^\d.,-]/g,'');if(!s)return NaN;const c=s.lastIndexOf(','),d=s.lastIndexOf('.');if(c>-1&&d>-1){s=c>d?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')}else if(c>-1)s=s.replace(',','.');return parseFloat(s)}
+function conv(r,m){const g=k=>{const v=m[k]>=0?r[m[k]]:'';return v==null?'':v};const name=String(g('name')).trim();if(!name)return null;
+  const price=pn(g('price'));let size=g('size'),unit=normU(g('unit'));
+  if(typeof size==='string'){const t=size.trim().match(/^([\d.,]+)\s*([^\d\s,.]+)?$/);if(t){size=t[1].replace(',','.');if(!unit&&t[2])unit=normU(t[2])}}
+  let code=g('code');code=typeof code==='number'?code.toFixed(0):String(code).replace(/\s/g,'').replace(/\.0+$/,'');
+  return{name,price:isNaN(price)?0:price,size:size===''?'':String(size),unit:unit||'unidad',code,cat:String(g('cat')).trim(),color:''}}
+function csvRows(t){t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0],sp=first.split(';').length>first.split(',').length?';':',',rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===sp){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}r.push(c);rows.push(r);return rows}
+function startMap(rows){
+  rows=rows.filter(r=>r.some(c=>String(c).trim()!==''));
+  if(rows.length<2)return sm('El archivo está vacío o no tiene filas de productos.');
+  const H=rows[0].map((h,i)=>String(h).trim()||'Columna '+(i+1)),D=rows.slice(1),M=guess(H),el=$('#mp');
+  el.innerHTML=`<h1>Importar productos</h1><p style="color:var(--mu);margin-top:0">Se encontraron <b>${D.length}</b> filas. Indica qué columna corresponde a cada dato.</p>`+FD.map(([k,l])=>`<label>${l}</label><select data-k="${k}"><option value="-1">— No importar —</option>${H.map((h,i)=>`<option value="${i}" ${M[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select>`).join('')+`<label style="margin-top:18px">Vista previa</label><div id="pv"></div><div class="msg" id="mm"></div><div class="row" style="margin-top:20px"><button class="btn sec" id="mx">Cancelar</button><button class="btn" id="mok">Importar</button></div>`;
+  const get=()=>{el.querySelectorAll('select').forEach(s=>M[s.dataset.k]=+s.value)};
+  const pv=()=>{get();$('#pv').innerHTML=D.slice(0,3).map(r=>{const p=conv(r,M);return p?`<div class="card"><div class="i"><b>${esc(p.name)}</b><small>${esc(p.size)} ${esc(p.unit)} · ${esc(p.code||'sin código')}</small></div><div class="p">${esc(S.cur)} ${money(p.price)}</div></div>`:''}).join('')||'<p style="color:var(--mu)">Elige la columna del nombre.</p>'};
+  el.querySelectorAll('select').forEach(s=>s.onchange=pv);pv();
+  el.classList.add('on');el.scrollTop=0;
+  $('#mx').onclick=()=>el.classList.remove('on');
+  $('#mok').onclick=()=>{get();if(M.name<0||M.price<0){const m=$('#mm');m.textContent='Elige las columnas de Nombre y Precio.';m.classList.add('on');return}
+    let add=0,upd=0,skip=0;
+    D.forEach(r=>{const n=conv(r,M);if(!n){skip++;return}const ex=n.code&&P.find(x=>x.code===n.code);if(ex){Object.assign(ex,n,{id:ex.id,color:ex.color});upd++}else{n.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6)+add;P.push(n);add++}});
+    save();el.classList.remove('on');render();sm(`Listo: ${add} nuevos, ${upd} actualizados`+(skip?`, ${skip} filas sin nombre omitidas.`:'.'))}
+}
+function imp(e){const f=e.target.files[0];e.target.value='';if(!f)return;const n=f.name.toLowerCase(),rd=new FileReader(),bad=()=>sm('No se pudo leer el archivo. Revisa el formato.');
+  rd.onerror=bad;
+  if(/\.(xlsx|xls)$/.test(n)){if(!window.XLSX)return sm('No se pudo cargar el lector de Excel (necesita internet). Guarda el archivo como CSV e inténtalo de nuevo.');
+    rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:'array'});startMap(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}))}catch(x){bad()}};rd.readAsArrayBuffer(f)}
+  else{rd.onload=()=>{try{if(n.endsWith('.json')){const a=JSON.parse(rd.result);startMap([K,...a.map(o=>K.map(k=>o[k]??''))])}else startMap(csvRows(rd.result))}catch(x){bad()}};rd.readAsText(f)}
+}
+render();
+/* PWA: registra el service worker para que funcione sin internet */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
